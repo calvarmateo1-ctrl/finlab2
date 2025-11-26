@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UADE Fin Lab | Circular Display</title>
+    <!-- Cambio de Fuente: Oswald (Recta/Condensada) y Roboto Mono (Técnica) -->
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #000000;
+            --text-white: #ffffff;
+            /* COLORES NEUTROS AHORA */
+            --tag-bg: #222222;      /* Antes Violeta */
+            --text-primary: #ffffff; /* Antes Celeste */
+            
+            --market-up: #00ffa3;
+            --market-down: #ff0055;
+            --separator: #333;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-white);
+            /* Fuente base más "cuadrada" */
+            font-family: 'Oswald', sans-serif;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* CONFIGURACIÓN DE LAS FRANJAS */
+        .band {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+            border-bottom: 1px solid var(--separator); /* Borde más fino */
+            white-space: nowrap;
+        }
+
+        .band:last-child { border-bottom: none; }
+
+        /* ESTILOS DE TEXTO POR FRANJA - GIGANTES (DOBLE TAMAÑO APROX) */
+        
+        /* 1. NOTICIAS (Arriba) */
+        #news-band {
+            background: #080808; /* Negro casi puro */
+            font-weight: 500;
+            font-size: 10vh; /* Aumentado de 8.5vh a 10vh */
+            color: #fff;
+            letter-spacing: 1px; 
+        }
+        
+        /* 2. MERCADOS (Medio) */
+        #market-band {
+            background: #000;
+            font-family: 'Roboto Mono', monospace; /* Fuente técnica para números */
+            font-size: 12.5vh; /* Aumentado de 10.5vh a 12.5vh */
+            color: var(--text-primary); /* Ahora es Blanco */
+            letter-spacing: -3px; /* Números aún más compactos */
+            font-weight: 700;
+        }
+
+        /* 3. COMMODITIES (Abajo) */
+        #commodities-band {
+            background: #050505;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 10.5vh; /* Aumentado de 8.5vh a 10.5vh */
+            color: #ccc; /* Gris claro para diferenciar */
+            letter-spacing: -2px;
+        }
+
+        /* ANIMACIONES */
+        .ticker-track {
+            display: flex;
+            align-items: center;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+            will-change: transform;
+        }
+
+        .scroll-left { animation-name: scrollLeft; }
+        @keyframes scrollLeft {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .scroll-right { animation-name: scrollRight; }
+        @keyframes scrollRight {
+            0% { transform: translateX(-50%); }
+            100% { transform: translateX(0); }
+        }
+
+        /* VELOCIDADES */
+        .speed-medium { animation-duration: 110s; } 
+        .speed-faster { animation-duration: 85s; } /* Aún más rápido para noticias (85s vs 100s) */  
+
+        /* ELEMENTOS INDIVIDUALES */
+        .ticker-item {
+            padding: 0 8vw; 
+            display: flex;
+            align-items: center;
+            gap: 30px; /* Más espacio entre items grandes */
+        }
+
+        .trend-up { color: var(--market-up); }
+        .trend-down { color: var(--market-down); }
+        
+        .news-tag {
+            background-color: var(--tag-bg); /* Ahora es Gris Oscuro */
+            border: 2px solid #444; /* Borde un poco más visible */
+            color: #fff;
+            padding: 5px 25px;
+            border-radius: 0px; /* Bordes rectos (cuadrados) */
+            font-size: 0.5em; /* Relativo al texto gigante */
+            text-transform: uppercase;
+            margin-right: 25px;
+            vertical-align: middle;
+            font-family: 'Roboto Mono', monospace;
+            font-weight: 700;
+        }
+
+        .logo-watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Oswald', sans-serif;
+            font-weight: 700;
+            font-size: 25vh; /* Watermark también más grande */
+            color: rgba(255, 255, 255, 0.03); /* Más sutil */
+            z-index: 0;
+            pointer-events: none;
+            white-space: nowrap;
+            letter-spacing: 15px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="logo-watermark">UADE FIN LAB</div>
+
+    <!-- 1. NOTICIAS (speed-faster: 85s) -->
+    <div class="band" id="news-band">
+        <div class="ticker-track scroll-left speed-faster" id="track-news"></div>
+    </div>
+
+    <!-- 2. MERCADOS (speed-medium: 110s) -->
+    <div class="band" id="market-band">
+        <div class="ticker-track scroll-right speed-medium" id="track-market"></div>
+    </div>
+
+    <!-- 3. COMMODITIES (speed-medium: 110s) -->
+    <div class="band" id="commodities-band">
+        <div class="ticker-track scroll-left speed-medium" id="track-commodities"></div>
+    </div>
+
+    <script>
+        // DATOS
+        const newsData = [
+            { tag: "UADE", text: "INAUGURACIÓN DEL NUEVO LABORATORIO FINANCIERO." },
+            { tag: "MERCADOS", text: "EL S&P 500 ALCANZA NUEVO MÁXIMO HISTÓRICO." },
+            { tag: "ARGENTINA", text: "BCRA REDUCE TASA DE POLÍTICA MONETARIA." },
+            { tag: "CRIPTOS", text: "BITCOIN SUPERA LA BARRERA DE LOS 95K." },
+            { tag: "PETRÓLEO", text: "TENSIONES EN MEDIO ORIENTE IMPULSAN EL BRENT." }
+        ];
+
+        const marketData = [
+            { sym: "MERVAL", val: "1,250,420", chg: "+2.4%", dir: "up" },
+            { sym: "S&P 500", val: "5,240.50", chg: "+0.8%", dir: "up" },
+            { sym: "NASDAQ", val: "16,420.10", chg: "+1.2%", dir: "up" },
+            { sym: "DOW", val: "39,100.00", chg: "-0.2%", dir: "down" },
+            { sym: "BTC", val: "$95,420", chg: "+5.1%", dir: "up" },
+            { sym: "ETH", val: "$3,850", chg: "+3.2%", dir: "up" },
+            { sym: "RIESGO PAÍS", val: "1,240", chg: "-20", dir: "down" },
+            { sym: "USD/ARS", val: "$1,150", chg: "0.0%", dir: "up" }
+        ];
+
+        const commoData = [
+            { sym: "ORO", val: "$2,340.50", chg: "+0.5%", dir: "up" },
+            { sym: "SOJA", val: "$445.20", chg: "-1.1%", dir: "down" },
+            { sym: "WTI", val: "$78.40", chg: "+1.5%", dir: "up" },
+            { sym: "TRIGO", val: "$215.00", chg: "-0.8%", dir: "down" },
+            { sym: "MAÍZ", val: "$180.50", chg: "+0.2%", dir: "up" },
+            { sym: "PLATA", val: "$28.10", chg: "+1.2%", dir: "up" }
+        ];
+
+        // GENERADORES
+        function createNewsItem(item) {
+            return `
+                <div class="ticker-item">
+                    <span class="news-tag">${item.tag}</span>
+                    <span>${item.text}</span>
+                    <span style="color:#444; margin-left: 30px;">■</span> 
+                </div>
+            `;
+        }
+
+        function createMarketItem(item) {
+            const colorClass = item.dir === 'up' ? 'trend-up' : 'trend-down';
+            const arrow = item.dir === 'up' ? '▲' : '▼';
+            
+            return `
+                <div class="ticker-item">
+                    <span style="font-weight:700">${item.sym}</span>
+                    <span>${item.val}</span>
+                    <span class="${colorClass}">${arrow} ${item.chg}</span>
+                </div>
+            `;
+        }
+
+        function createCommoItem(item) {
+            const colorClass = item.dir === 'up' ? 'trend-up' : 'trend-down';
+            const arrow = item.dir === 'up' ? '▲' : '▼';
+            return `
+                <div class="ticker-item">
+                    <span style="color:#999">${item.sym}</span>
+                    <span>${item.val}</span>
+                    <span class="${colorClass}">${arrow} ${item.chg}</span>
+                </div>
+            `;
+        }
+
+        // INICIALIZACIÓN
+        function initTicker(trackId, data, templateFn) {
+            const track = document.getElementById(trackId);
+            let htmlContent = '';
+            data.forEach(item => { htmlContent += templateFn(item); });
+            // Duplicar x4 para pantallas anchas
+            track.innerHTML = htmlContent.repeat(4); 
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTicker('track-news', newsData, createNewsItem);
+            initTicker('track-market', marketData, createMarketItem);
+            initTicker('track-commodities', commoData, createCommoItem);
+        });
+
+    </script>
+</body>
+</html>
